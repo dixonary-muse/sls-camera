@@ -3,13 +3,13 @@
    Cross-origin requests (TF.js/pose-detection CDNs, MoveNet weights, the
    optional ~25 MB AI depth library/model) are network-only and are never
    precached. */
-var CACHE = "sls-camera-v20261225a";
+var CACHE = "sls-camera-v20261225b";
 var SHELL = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
-  "./assets/style.css?v=20261225a",
-  "./assets/app.js?v=20261225a",
+  "./assets/style.css?v=20261225b",
+  "./assets/app.js?v=20261225b",
   "./assets/favicon.svg",
   "./assets/icons/icon-192.png",
   "./assets/icons/icon-512.png",
