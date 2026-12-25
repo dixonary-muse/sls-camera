@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: https://cdn.jsdelivr.net https://unpkg.com 'unsafe-eval' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://unpkg.com https://tfhub.dev https://www.kaggle.com https://storage.googleapis.com https://huggingface.co https://*.huggingface.co https://*.hf.co; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: https://cdn.jsdelivr.net https://unpkg.com 'unsafe-eval' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://unpkg.com https://tfhub.dev https://www.kaggle.com https://storage.googleapis.com https://huggingface.co https://*.huggingface.co https://*.hf.co; worker-src 'self' blob: https://cdn.jsdelivr.net; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'" />
 <meta name="referrer" content="strict-origin-when-cross-origin" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
@@ -15,10 +15,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <title>SLS Camera</title>
-<link rel="preload" href="assets/style.css?v=20261225a" as="style" />
-<link rel="stylesheet" href="assets/style.css?v=20261225a" />
-<link rel="preload" href="assets/app.js?v=20261225a" as="script" />
-<script src="assets/app.js?v=20261225a" defer></script>
+<link rel="preload" href="assets/style.css?v=20261225b" as="style" />
+<link rel="stylesheet" href="assets/style.css?v=20261225b" />
+<link rel="preload" href="assets/app.js?v=20261225b" as="script" />
+<script src="assets/app.js?v=20261225b" defer></script>
 </head>
 <body>
 <div id="app">
@@ -91,6 +91,7 @@
       </div>
       <div class="legend"><span data-i18n="near"></span><span class="legendBar"></span><span data-i18n="far"></span></div>
       <p class="note" id="depthStatus" role="status"></p>
+      <p class="note" id="depthDetails" hidden></p>
       <div class="btnrow">
         <button id="depthCancelBtn" class="smallbtn" data-i18n="depthCancel" hidden></button>
         <button id="depthRetryBtn" class="smallbtn" data-i18n="depthRetry" hidden></button>
