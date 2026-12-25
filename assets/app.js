@@ -59,6 +59,7 @@ var I18N = {
     depthFailed:"深度模型未能載入或運行，骨架偵測不受影響。請檢查網絡後重試（建議 Wi-Fi）。",
     depthTimeout:"深度模型載入／運行逾時，已停止。骨架偵測不受影響，可重試（建議 Wi-Fi）。",
     depthCancelled:"已取消深度模型下載。骨架偵測不受影響。",
+    depthDetails:function(msg){ return "詳情：" + msg; },
     depthCancel:"取消下載", depthRetry:"重新載入深度模型",
     depthChipLoading:function(p){ return "深度 " + (p == null ? "…" : p + "%"); },
     depthChipReady:"深度 ✓", depthChipFailed:"深度 !",
@@ -123,6 +124,7 @@ var I18N = {
     depthFailed:"The depth model could not load or run; skeleton detection is unaffected. Check your connection and retry (Wi-Fi recommended).",
     depthTimeout:"The depth model timed out and was stopped; skeleton detection is unaffected. You can retry (Wi-Fi recommended).",
     depthCancelled:"Depth model download cancelled. Skeleton detection is unaffected.",
+    depthDetails:function(msg){ return "Details: " + msg; },
     depthCancel:"Cancel download", depthRetry:"Reload depth model",
     depthChipLoading:function(p){ return "Depth " + (p == null ? "…" : p + "%"); },
     depthChipReady:"Depth ✓", depthChipFailed:"Depth !",
@@ -947,6 +949,7 @@ var depthMode = "off";            // off | heat | dots
 var depthOpacity = 0.55;
 var depthState = "idle";          // idle | loading | ready | failed | cancelled
 var depthFailKind = "error";      // error | timeout
+var depthErrorMsg = "";           // actual error, shown in the Details line
 var depthWanted = false;
 var depthWorker = null, depthBusy = false, depthLoopRunning = false;
 var depthJobSeq = 0, depthCurrentId = 0, depthResolveFn = null;
@@ -977,9 +980,19 @@ var DEPTH_LUT = (function(){
   return lut;
 })();
 
+/* Library entry point must be the jsDelivr +esm bundle: the package's
+   dist/transformers.web.min.js starts with bare-specifier imports
+   ("onnxruntime-common"/"onnxruntime-web") that no browser can resolve
+   without an import map, so depth failed instantly. The +esm bundle
+   rewrites those to jsDelivr URLs. Single-thread WASM is forced so it
+   runs without cross-origin isolation / SharedArrayBuffer. */
 var DEPTH_WORKER_SRC = [
-"import { pipeline, RawImage, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1/dist/transformers.web.min.js';",
+"import { pipeline, RawImage, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1/+esm';",
 "env.allowLocalModels = false;",
+"try{ if(env.backends && env.backends.onnx && env.backends.onnx.wasm){",
+"  env.backends.onnx.wasm.numThreads = 1;",
+"  env.backends.onnx.wasm.proxy = false;",
+"} }catch(e){}",
 "var estimator = null;",
 "self.onmessage = async function(e){",
 "  var d = e.data;",
@@ -987,7 +1000,7 @@ var DEPTH_WORKER_SRC = [
 "    if(!estimator){",
 "      self.postMessage({type:'status', stage:'loading', id:d.id});",
 "      estimator = await pipeline('depth-estimation', 'Xenova/depth-anything-small-hf', {",
-"        dtype: 'q8',",
+"        dtype: 'q8', device: 'wasm',",
 "        progress_callback: function(p){",
 "          if(p && p.status === 'progress' && typeof p.progress === 'number')",
 "            self.postMessage({type:'progress', progress:p.progress, id:d.id});",
@@ -1024,6 +1037,12 @@ function updateDepthUI(){
     status.textContent = t(depthFailKind === "timeout" ? "depthTimeout" : "depthFailed");
   else if (depthState === "cancelled") status.textContent = t("depthCancelled");
   else status.textContent = t("depthLoading")(null);
+  var details = document.getElementById("depthDetails");
+  if (details){
+    var showDetails = depthMode !== "off" && depthState === "failed" && !!depthErrorMsg;
+    details.hidden = !showDetails;
+    if (showDetails) details.textContent = t("depthDetails")(depthErrorMsg);
+  }
   document.getElementById("depthCancelBtn").hidden =
     !(depthMode !== "off" && depthState === "loading");
   document.getElementById("depthRetryBtn").hidden =
@@ -1057,8 +1076,9 @@ function settleDepth(cont){
 function terminateDepthWorker(){
   if (depthWorker){ try { depthWorker.terminate(); } catch(e){} depthWorker = null; }
 }
-function failDepth(kind){
+function failDepth(kind, detail){
   depthFailKind = kind;
+  if (detail) depthErrorMsg = String(detail).slice(0, 300);
   depthWanted = false;
   depthState = "failed";
   depthProgress = null;
@@ -1072,7 +1092,7 @@ function ensureDepthWorker(){
     depthWorker = new Worker(
       URL.createObjectURL(new Blob([DEPTH_WORKER_SRC], { type: "text/javascript" })),
       { type: "module" });
-  } catch(e){ return false; }
+  } catch(e){ depthErrorMsg = String((e && e.message) || e); return false; }
   depthWorker.onmessage = function(e){
     var m = e.data;
     if (!m || m.id !== depthCurrentId) return;
@@ -1092,13 +1112,14 @@ function ensureDepthWorker(){
       if (wasLoading) toast(t("depthReadyToast"));
       settleDepth(true);
     } else if (m.type === "error"){
-      failDepth("error");
+      failDepth("error", m.message);
       settleDepth(false);
     }
   };
-  depthWorker.onerror = function(){
+  depthWorker.onerror = function(e){
     if (!depthBusy && depthState !== "loading") return;
-    failDepth("error");
+    failDepth("error", (e && e.message) ||
+      "worker failed to load (library import, CSP, or network blocked)");
     settleDepth(false);
   };
   return true;
@@ -1143,7 +1164,7 @@ function runDepthOnce(){
     var timeoutMs = depthState === "ready" ? DEPTH_RUN_TIMEOUT_MS : DEPTH_LOAD_TIMEOUT_MS;
     depthWatchdog = setTimeout(function(){
       depthCurrentId = ++depthJobSeq;   /* ignore any late reply */
-      failDepth("timeout");
+      failDepth("timeout", "timed out after " + Math.round(timeoutMs / 1000) + "s");
       settleDepth(false);
     }, timeoutMs);
     try {
@@ -1151,7 +1172,7 @@ function runDepthOnce(){
         { id: depthCurrentId, data: frame.data, width: frame.width, height: frame.height },
         [frame.data]);
     } catch(e){
-      failDepth("error");
+      failDepth("error", String((e && e.message) || e));
       settleDepth(false);
     }
   });
@@ -1189,6 +1210,7 @@ function kickDepth(){
 }
 function startDepth(){
   depthWanted = true;
+  depthErrorMsg = "";
   if (depthState !== "ready"){
     depthState = "loading";
     depthProgress = null;
