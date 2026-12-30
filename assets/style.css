@@ -40,6 +40,7 @@
   .depthrow label{ flex:0 0 4.6rem; }
   .depthrow .seg{ flex:1; }
   .depthrow .seg button{ flex:1; padding:.35rem .3rem; font-size:.86rem; }
+  #depthDetails{ word-break:break-word; }
   .btnrow{ display:flex; gap:.6rem; margin-top:.55rem; }
   .btnrow .smallbtn{ flex:1; }
   @media (max-width:560px){
@@ -84,6 +85,7 @@
   #statusChip{ flex:1 1 auto; min-width:0; justify-content:center; color:var(--muted);
     font-variant-numeric:tabular-nums; }
   #statusChip span{ overflow:hidden; text-overflow:ellipsis; }
+  #versionChip{ color:var(--muted); font-size:.72rem; padding:.32rem .5rem; }
   #langBtn{ flex:none; font-weight:700; min-height:2.4rem; padding:.32rem .8rem; }
   #langBtn:active{ background:rgba(61,255,110,.25); }
   #statusChip.loading::before{ content:""; flex:none; width:.8rem; height:.8rem; border-radius:50%;
