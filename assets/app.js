@@ -19,7 +19,7 @@ var I18N = {
     switchCam:"切換", nightVision:"夜視", torch:"電筒", settings:"設定",
     log:"紀錄", help:"說明", photo:"相片", snapshot:"快門", record:"錄影", stopRec:"停止",
     sensitivity:"靈敏度（信心門檻）", gain:"亮度增益", nightNote:"綠色低光增強",
-    fontSize:"字體大小", sessionNote:"語言、字體與設定會記在這部裝置上。靈敏度越低，越容易在物件上出現骨架。",
+    fontSize:"字體大小", sessionNote:"語言與字體選擇會同其他 Dixonary GitHub 小工具共用，其他設定會記在這部裝置上。靈敏度越低，越容易在物件上出現骨架。",
     logTitle:"偵測紀錄", copyLog:"複製", clearLog:"清除",
     logEmpty:"尚無紀錄。身影出現或消失時會自動記錄。",
     close:"關閉", backToCam:"✕ 返回相機",
@@ -84,7 +84,7 @@ var I18N = {
     switchCam:"Switch", nightVision:"Night", torch:"Torch", settings:"Settings",
     log:"Log", help:"Help", photo:"Photo", snapshot:"Snapshot", record:"Record", stopRec:"Stop",
     sensitivity:"Sensitivity (confidence)", gain:"Brightness gain", nightNote:"Green low-light boost",
-    fontSize:"Font size", sessionNote:"Language, font size and settings are remembered on this device. Lower sensitivity = more skeletons on objects.",
+    fontSize:"Font size", sessionNote:"Language and font-size choices are shared with the other Dixonary GitHub mini apps; other settings are remembered on this device. Lower sensitivity = more skeletons on objects.",
     logTitle:"Detection log", copyLog:"Copy", clearLog:"Clear",
     logEmpty:"No entries yet. Figures appearing or disappearing will be logged here.",
     close:"Close", backToCam:"✕ Back to camera",
@@ -1565,6 +1565,8 @@ function savePrefs(){
   try {
     var fs = document.documentElement.className.indexOf("fs-s") >= 0 ? "s"
            : document.documentElement.className.indexOf("fs-l") >= 0 ? "l" : "m";
+    localStorage.setItem("dixonary-lang", lang);
+    localStorage.setItem("dixonary-font-size", fs);
     localStorage.setItem(PREF_KEY, JSON.stringify({
       lang: lang, fs: fs, night: night, gain: gain,
       sensitivity: sensitivity, depthOpacity: depthOpacity
@@ -1574,8 +1576,15 @@ function savePrefs(){
 function restorePrefs(){
   var p = null;
   try { p = JSON.parse(localStorage.getItem(PREF_KEY) || "null"); } catch(e){}
-  if (!p) return;
-  if (p.lang === "en" || p.lang === "zh") lang = p.lang;
+  if (!p || typeof p !== "object") p = {};
+  var sharedLang = null, sharedFs = null;
+  try {
+    sharedLang = localStorage.getItem("dixonary-lang");
+    sharedFs = localStorage.getItem("dixonary-font-size");
+  } catch(e){}
+  if (sharedLang === "en" || sharedLang === "zh") lang = sharedLang;
+  else if (p.lang === "en" || p.lang === "zh") lang = p.lang;
+  try { localStorage.setItem("dixonary-lang", lang); } catch(e){}
   if (typeof p.night === "boolean") night = p.night;
   if (typeof p.gain === "number") gain = Math.min(2.4, Math.max(0.6, p.gain));
   if (typeof p.sensitivity === "number") sensitivity = Math.min(0.6, Math.max(0.05, p.sensitivity));
@@ -1583,12 +1592,13 @@ function restorePrefs(){
   sensRange.value = Math.round(sensitivity * 100);
   gainRange.value = Math.round(gain * 100);
   document.getElementById("depthOpacityRange").value = Math.round(depthOpacity * 100);
-  if (p.fs === "s" || p.fs === "m" || p.fs === "l"){
-    document.documentElement.className = p.fs === "m" ? "" : "fs-" + p.fs;
-    var btns = document.getElementById("fontSeg").querySelectorAll("button");
-    for (var i = 0; i < btns.length; i++)
-      btns[i].classList.toggle("on", btns[i].getAttribute("data-fs") === p.fs);
-  }
+  var resolvedFs = (sharedFs === "s" || sharedFs === "m" || sharedFs === "l") ? sharedFs
+    : ((p.fs === "s" || p.fs === "m" || p.fs === "l") ? p.fs : "m");
+  try { localStorage.setItem("dixonary-font-size", resolvedFs); } catch(e){}
+  document.documentElement.className = resolvedFs === "m" ? "" : "fs-" + resolvedFs;
+  var btns = document.getElementById("fontSeg").querySelectorAll("button");
+  for (var i = 0; i < btns.length; i++)
+    btns[i].classList.toggle("on", btns[i].getAttribute("data-fs") === resolvedFs);
 }
 restorePrefs();
 ["langBtn","fontSeg","nightBtn","nightSwitch"].forEach(function(id){
