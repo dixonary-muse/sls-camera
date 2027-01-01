@@ -15,7 +15,7 @@ A GhostTube-style SLS camera: on-device AI pose detection (MoveNet MultiPose) dr
 - **影相／錄影**：連骨架、深度疊加同時間戳一齊儲存／分享
 - **工作階段紀錄**：身影出現／消失都有時間戳，可複製
 - **前／後鏡頭切換**、**電筒**（裝置／瀏覽器支援先有，唔支援會講明）、**相片測試模式**（揀一張相做偵測，唔上載）
-- **中英文介面**（預設中文）、**字體大小**小／中／大、**使用說明**；語言同設定記喺呢部裝置
+- **中英文介面**（預設中文）、**字體大小**小／中／大、**使用說明**；語言同字體選擇同其他 Dixonary GitHub 小工具共用，其他設定記喺呢部裝置
 - **PWA**：可安裝到主畫面，App 外殼離線可開（AI 模型需要網絡下載，見下）
 
 - **Live skeleton detection**: up to 6 figures at once, each with a confidence %; people, statues, coat stands with clothes and people-shaped furniture can all trigger a skeleton — exactly like a real SLS camera
@@ -25,7 +25,7 @@ A GhostTube-style SLS camera: on-device AI pose detection (MoveNet MultiPose) dr
 - **Snapshot / video recording**: saved/shared with skeletons, depth overlay and timestamp burned in
 - **Session log**: timestamped appear/disappear entries, copyable
 - **Front/rear camera switch**, **torch** (only where the device/browser supports it, and it says so when it doesn't), **photo-test mode** (run detection on a picked photo, never uploaded)
-- **Chinese/English UI** (Chinese by default), **font size** small/medium/large, **Help guide**; language and settings remembered on this device
+- **Chinese/English UI** (Chinese by default), **font size** small/medium/large, **Help guide**; language and font-size choices shared with the other Dixonary GitHub mini apps; other settings remembered on this device
 - **PWA**: installable to the home screen; the app shell opens offline (AI models need a connection to download, see below)
 
 ## 使用 · How to use
